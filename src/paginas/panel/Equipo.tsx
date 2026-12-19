@@ -38,11 +38,14 @@ function EquipoInterno() {
     fijarMensaje(null)
     if (f.name.trim().length < 2) return fijarMensaje({ ok: false, texto: 'Poné el nombre de la persona.' })
     if (!f.correo.trim()) return fijarMensaje({ ok: false, texto: 'Poné el email o usuario con el que va a entrar.' })
-    if (f.contrasenia.length < 8) return fijarMensaje({ ok: false, texto: 'La clave provisoria debe tener al menos 8 caracteres.' })
+    if (f.contrasenia && f.contrasenia.length < 8) return fijarMensaje({ ok: false, texto: 'La clave provisoria debe tener al menos 8 caracteres (o dejala vacía para que la elija por mail).' })
     fijarOcupado(true)
     try {
-      const m = await api.personal.agregarPersonal(localId, { correo: f.correo.trim(), nombre: f.name.trim(), contrasenia: f.contrasenia, rol: f.rol })
-      fijarMensaje({ ok: true, texto: `Listo: ${m.nombre} ya puede entrar con ${m.correo}. Al primer ingreso tendrá que elegir su propia clave.` })
+      const sinClave = !f.contrasenia
+      const m = await api.personal.agregarPersonal(localId, { correo: f.correo.trim(), nombre: f.name.trim(), contrasenia: f.contrasenia || undefined, rol: f.rol })
+      fijarMensaje({ ok: true, texto: sinClave
+        ? `Listo: le mandamos un mail a ${m.correo} para que elija su clave y entre.`
+        : `Listo: ${m.nombre} ya puede entrar con ${m.correo}. Le avisamos por mail. Al primer ingreso tendrá que elegir su propia clave.` })
       fijarF({ name: '', correo: '', contrasenia: '', rol: 'INTEGRANTE' })
       fijarAbierto(false)
       listar.recargar()
@@ -68,7 +71,7 @@ function EquipoInterno() {
           <SeccionTitulo>Nueva persona</SeccionTitulo>
           <Field etiqueta="Nombre" autoComplete="off" value={f.name} onChange={(e) => fijarF({ ...f, name: e.target.value })} />
           <Field etiqueta="Email o usuario de ingreso" autoComplete="off" autoCapitalize="none" value={f.correo} onChange={(e) => fijarF({ ...f, correo: e.target.value })} />
-          <Field etiqueta="Clave provisoria" type="text" autoComplete="off" pista="Se la pasás vos. Al primer ingreso va a tener que cambiarla." value={f.contrasenia} onChange={(e) => fijarF({ ...f, contrasenia: e.target.value })} />
+          <Field etiqueta="Clave provisoria (opcional)" type="text" autoComplete="off" pista="Si la dejás vacía, le llega un mail para elegir su propia clave. Si la ponés vos, se la pasás vos y va a tener que cambiarla al entrar." value={f.contrasenia} onChange={(e) => fijarF({ ...f, contrasenia: e.target.value })} />
           <div className="flex gap-2"><Boton variante="secondary" onClick={() => fijarAbierto(false)}>Cancelar</Boton><Boton type="submit" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Agregar'}</Boton></div>
         </form>
       )}
