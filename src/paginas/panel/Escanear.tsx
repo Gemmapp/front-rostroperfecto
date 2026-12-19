@@ -7,9 +7,31 @@ import { obtenerOrigen } from '@/libreria/datos'
 import { errMensaje } from '@/libreria/ganchos'
 import { useEscritorio } from '@/libreria/usar-media'
 import { useSesion } from '@/libreria/sesion'
+import jsQR from 'jsqr'
 
-interface Detector { detectar(origen: CanvasImageSource): Promise<{ crudoValor: string }[]> }
-declare global { interface Window { BarcodeDetector?: new (o: { formatos: string[] }) => Detector } }
+// API nativa del navegador (Chrome en Android y otros): los nombres `detect`, `formats` y `rawValue` los define el navegador.
+interface Detector { detect(origen: CanvasImageSource): Promise<{ rawValue: string }[]> }
+declare global { interface Window { BarcodeDetector?: new (o: { formats: string[] }) => Detector } }
+
+/** Devuelve una funcion que lee un cuadro del video y entrega el texto del QR (o null). Usa el detector nativo y, si el
+ *  navegador no lo trae (iPhone, Firefox), decodifica los cuadros con jsQR sobre un canvas. */
+function crearLector(video: HTMLVideoElement): () => Promise<string | null> {
+  if (window.BarcodeDetector) {
+    const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
+    return async () => (await detector.detect(video).catch(() => []))[0]?.rawValue ?? null
+  }
+  const lienzo = document.createElement('canvas')
+  const ctx = lienzo.getContext('2d', { willReadFrequently: true })
+  return async () => {
+    if (!ctx || !video.videoWidth) return null
+    const escala = Math.min(1, 640 / video.videoWidth) // reduce el cuadro: decodifica mas rapido y alcanza para un QR de tarjeta
+    lienzo.width = Math.round(video.videoWidth * escala)
+    lienzo.height = Math.round(video.videoHeight * escala)
+    ctx.drawImage(video, 0, 0, lienzo.width, lienzo.height)
+    const { data, width, height } = ctx.getImageData(0, 0, lienzo.width, lienzo.height)
+    return jsQR(data, width, height, { inversionAttempts: 'dontInvert' })?.data ?? null
+  }
+}
 
 const esquina = 'absolute size-12 border-primary'
 
@@ -21,21 +43,24 @@ export default function Escanear() {
   const [camara, fijarCamara] = useState<'idle' | 'on' | 'unsupported'>('idle')
   const [error, fijarError] = useState<string | null>(null)
 
-  const identificar = useCallback(async (token: string) => {
+  // Devuelve true si encontro al cliente (y navega); si el QR no sirve, muestra el motivo y devuelve false para seguir escaneando.
+  const identificar = useCallback(async (token: string): Promise<boolean> => {
     fijarError(null)
     try {
       const c = await obtenerOrigen().identificarByQr(sesion!, token)
       navegar(`/panel/registrar?c=${c.id}`)
+      return true
     } catch (e) {
       const codigo = e instanceof ApiError ? e.problema.codigo : undefined
       fijarError(codigo === 'QR_VENCIDO' ? 'El QR venció. Pedile al cliente que lo renueve en su celular.' : codigo === 'QR_INVALIDO' ? 'Ese QR no es válido.' : errMensaje(e))
+      return false
     }
   }, [navegar, sesion])
 
-  // Camara real con BarcodeDetector si el navegador lo trae.
+  // Camara real: detector nativo si existe, jsQR si no.
   useEffect(() => {
     if (typeof window === 'undefined') return
-    if (!window.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) { fijarCamara('unsupported'); return }
+    if (!navigator.mediaDevices?.getUserMedia) { fijarCamara('unsupported'); return }
     let detener = false
     let flujo: MediaStream | undefined
     ;(async () => {
@@ -45,11 +70,17 @@ export default function Escanear() {
         video.current.srcObject = flujo
         await video.current.play()
         fijarCamara('on')
-        const det = new window.BarcodeDetector!({ formatos: ['qr_code'] })
+        const leer = crearLector(video.current)
+        let ultimo = ''
         while (!detener) {
-          const encontrado = await det.detectar(video.current).catch(() => [])
-          if (encontrado[0]) { await identificar(encontrado[0].crudoValor); return }
-          await new Promise((r) => setTimeout(r, 300))
+          const texto = await leer()
+          if (texto && texto !== ultimo) {
+            ultimo = texto
+            if (await identificar(texto)) return
+            await new Promise((r) => setTimeout(r, 1500)) // QR que no sirve: deja leer el mensaje y vuelve a escanear
+            ultimo = ''
+          }
+          await new Promise((r) => setTimeout(r, 250))
         }
       } catch { fijarCamara('unsupported') }
     })()
