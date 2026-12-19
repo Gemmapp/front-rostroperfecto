@@ -89,6 +89,9 @@ function Interno() {
                       : <button type="button" onClick={() => fijarDia(key, [])} className="min-h-11 rounded-full px-3 text-sm font-semibold text-muted-foreground underline">Cerrado</button>}
                   </div>
                   {rs.length === 0 && <span className="text-[13px] text-muted-foreground">Cerrado</span>}
+                  {key === '1' && rs.length > 0 && (
+                    <button type="button" onClick={() => fijar({ horarios: { ...horarios, ...Object.fromEntries(['2', '3', '4', '5'].map((d) => [d, rs.map((x) => ({ ...x }))])) } })} className="self-start text-sm font-semibold underline">Copiar este horario a martes–viernes</button>
+                  )}
                   {rs.map((r, i) => (
                     <div key={i} className="flex items-center gap-2">
                       <input type="time" aria-label={`${etiqueta}: desde`} value={r.desde} onChange={(e) => fijarDia(key, rs.map((x, j) => (j === i ? { ...x, desde: e.target.value } : x)))} className="h-11 flex-1 rounded-field border border-border bg-card px-3 text-[16px]" />
@@ -97,7 +100,7 @@ function Interno() {
                       <button type="button" aria-label="Quitar franja" onClick={() => fijarDia(key, rs.filter((_, j) => j !== i))} className="size-11 flex-none rounded-full border border-border">✕</button>
                     </div>
                   ))}
-                  {rs.length > 0 && rs.length < 4 && <button type="button" onClick={() => fijarDia(key, [...rs, { desde: '14:00', hasta: '18:00' }])} className="self-start text-sm font-semibold underline">+ Agregar otra franja (ej. después del mediodía)</button>}
+                  {rs.length > 0 && rs.length < 4 && <button type="button" onClick={() => fijarDia(key, [...rs, { desde: '14:00', hasta: '18:00' }])} className="self-start text-sm font-semibold underline">+ Agregar otra franja (por ejemplo, de 16 a 19)</button>}
                 </div>
               )
             })}
