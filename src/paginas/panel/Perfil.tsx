@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { AvatarSubidor } from '@/componentes/subidor-avatar'
-import { Aviso } from '@/componentes/interfaz/aviso'
 import { Boton } from '@/componentes/interfaz/boton'
 import { Field } from '@/componentes/interfaz/campo'
 import { api } from '@/libreria/api/peticiones'
@@ -9,6 +8,7 @@ import { obtenerOrigen } from '@/libreria/datos'
 import { GeneroOpciones, type Genero } from '@/libreria/genero'
 import { errMensaje } from '@/libreria/ganchos'
 import { useSesion } from '@/libreria/sesion'
+import { useMensaje } from '@/libreria/mensaje'
 
 export default function Perfil() {
   const { sesion, actualizar } = useSesion()
@@ -16,7 +16,7 @@ export default function Perfil() {
   const [foto, fijarFoto] = useState(sesion!.usuarioFoto)
   const [genero, fijarGenero] = useState<Genero>(sesion!.usuarioGenero ?? null)
   const [ocupado, fijarOcupado] = useState(false)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
 
   async function guardar() {
     if (!nombre.trim()) { fijarMensaje({ ok: false, texto: 'Poné tu nombre.' }); return }
@@ -47,7 +47,6 @@ export default function Perfil() {
           </div>
         </div>
       </section>
-      {mensaje && <Aviso ok={mensaje.ok}>{mensaje.texto}</Aviso>}
       <Boton disabled={ocupado} onClick={guardar} className="lg:w-auto lg:self-start lg:px-10">{ocupado ? 'Guardando…' : 'Guardar'}</Boton>
     </div>
   )

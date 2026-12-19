@@ -12,6 +12,7 @@ import type { Empresa } from '@/libreria/datos/tipos'
 import { errMensaje, useCargar } from '@/libreria/ganchos'
 import { useGuia } from '@/libreria/guia'
 import { isDuenio, useSesion } from '@/libreria/sesion'
+import { useMensaje } from '@/libreria/mensaje'
 
 const Preajustes = [
   { nombre: 'Rosa', valor: 'oklch(0.82 0.08 350)' }, { nombre: 'Malva', valor: 'oklch(0.78 0.07 305)' }, { nombre: 'Azul', valor: 'oklch(0.8 0.08 250)' },
@@ -32,7 +33,7 @@ function EmpresaInterno() {
   const cargado = useCargar(() => origen.obtenerEmpresa(sesion!), [])
   const [c, fijarC] = useState<Empresa | null>(null)
   const [ocupado, fijarOcupado] = useState(false)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
   useEffect(() => { if (cargado.datos) fijarC(cargado.datos) }, [cargado.datos])
   const [errores, fijarErrores] = useState<{ telefono?: string; instagram?: string }>({})
   const fijarContacto = (p: Partial<NonNullable<Empresa['contactos']>>) => { fijarMensaje(null); fijarC((x) => (x ? { ...x, contactos: { ...x.contactos, ...p } } : x)) }
@@ -60,7 +61,6 @@ function EmpresaInterno() {
   return (
     <div className="flex flex-col gap-[18px] px-[18px] pb-10 pt-4 lg:px-0 lg:pt-2">
       <h1 className="display text-[42px] leading-none tracking-[-.04em]">Mi empresa</h1>
-      {mensaje && <Aviso ok={mensaje.ok}>{mensaje.texto}</Aviso>}
       {cargado.error && <Aviso>{cargado.error}</Aviso>}
       {c && (
         <div className="flex flex-col gap-6 lg:max-w-[640px]">

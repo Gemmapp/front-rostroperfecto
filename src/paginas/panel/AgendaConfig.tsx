@@ -10,12 +10,13 @@ import type { ReservaConfig } from '@/libreria/api/tipos'
 import { errMensaje, useCargar } from '@/libreria/ganchos'
 import { isDuenio, useSesion } from '@/libreria/sesion'
 import { urlPublica } from '@/libreria/enlaces'
+import { useMensaje } from '@/libreria/mensaje'
 
 const Dias: { key: string; etiqueta: string }[] = [
   { key: '1', etiqueta: 'Lunes' }, { key: '2', etiqueta: 'Martes' }, { key: '3', etiqueta: 'Miércoles' }, { key: '4', etiqueta: 'Jueves' },
   { key: '5', etiqueta: 'Viernes' }, { key: '6', etiqueta: 'Sábado' }, { key: '0', etiqueta: 'Domingo' },
 ]
-type Horarios = Record<string, { desde: string; to: string }[]>
+type Horarios = Record<string, { desde: string; hasta: string }[]>
 
 const sel = 'h-[54px] w-full rounded-field border-[1.5px] border-border bg-card px-4 text-[17px] font-medium text-foreground'
 
@@ -31,7 +32,7 @@ function Interno() {
   const cargado = useCargar(() => api.personal.reservaConfig(localId), [localId])
   const [s, fijarS] = useState<ReservaConfig | null>(null)
   const [ocupado, fijarOcupado] = useState(false)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
   const [copiado, fijarCopiado] = useState(false)
   useEffect(() => { if (cargado.datos) fijarS(cargado.datos) }, [cargado.datos])
   const fijar = (p: Partial<ReservaConfig>) => { fijarMensaje(null); fijarS((x) => (x ? { ...x, ...p } : x)) }
@@ -43,7 +44,7 @@ function Interno() {
     fijarOcupado(true); fijarMensaje(null)
     try {
       const guardado = await api.personal.guardarReservaConfig(localId, { ...s, alias: (s.alias ?? '').trim().toLowerCase(), mensaje: s.mensaje?.trim() || null })
-      fijarS(guardado); fijarMensaje({ ok: true, texto: 'Agenda guardada.' }); window.scrollTo({ top: 0, behavior: 'smooth' })
+      fijarS(guardado); fijarMensaje({ ok: true, texto: 'Agenda guardada.' })
     } catch (e) { fijarMensaje({ ok: false, texto: errMensaje(e) }) } finally { fijarOcupado(false) }
   }
 
@@ -55,7 +56,6 @@ function Interno() {
         <h1 className="display text-[36px] leading-none tracking-[-.04em]">Configurar agenda</h1>
         <Link to="/panel/agenda" className="text-sm font-semibold underline">‹ Volver a la agenda</Link>
       </header>
-      {mensaje && <Aviso ok={mensaje.ok}>{mensaje.texto}</Aviso>}
       {cargado.error && <Aviso>{cargado.error}</Aviso>}
       {s && (
         <div className="flex flex-col gap-4 lg:max-w-[680px]">
@@ -85,7 +85,7 @@ function Interno() {
               return (
                 <div key={key} className="flex flex-col gap-2 border-t border-border pt-3 first:border-0 first:pt-0">
                   <div className="flex items-center justify-between"><span className="text-[16px] font-semibold">{etiqueta}</span>
-                    {rs.length === 0 ? <button type="button" onClick={() => fijarDia(key, [{ desde: '09:00', to: '18:00' }])} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Abrir</button>
+                    {rs.length === 0 ? <button type="button" onClick={() => fijarDia(key, [{ desde: '09:00', hasta: '18:00' }])} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold">Abrir</button>
                       : <button type="button" onClick={() => fijarDia(key, [])} className="min-h-11 rounded-full px-3 text-sm font-semibold text-muted-foreground underline">Cerrado</button>}
                   </div>
                   {rs.length === 0 && <span className="text-[13px] text-muted-foreground">Cerrado</span>}
@@ -93,11 +93,11 @@ function Interno() {
                     <div key={i} className="flex items-center gap-2">
                       <input type="time" aria-label={`${etiqueta}: desde`} value={r.desde} onChange={(e) => fijarDia(key, rs.map((x, j) => (j === i ? { ...x, desde: e.target.value } : x)))} className="h-11 flex-1 rounded-field border border-border bg-card px-3 text-[16px]" />
                       <span>a</span>
-                      <input type="time" aria-label={`${etiqueta}: hasta`} value={r.to} onChange={(e) => fijarDia(key, rs.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} className="h-11 flex-1 rounded-field border border-border bg-card px-3 text-[16px]" />
+                      <input type="time" aria-label={`${etiqueta}: hasta`} value={r.hasta} onChange={(e) => fijarDia(key, rs.map((x, j) => (j === i ? { ...x, hasta: e.target.value } : x)))} className="h-11 flex-1 rounded-field border border-border bg-card px-3 text-[16px]" />
                       <button type="button" aria-label="Quitar franja" onClick={() => fijarDia(key, rs.filter((_, j) => j !== i))} className="size-11 flex-none rounded-full border border-border">✕</button>
                     </div>
                   ))}
-                  {rs.length > 0 && rs.length < 4 && <button type="button" onClick={() => fijarDia(key, [...rs, { desde: '14:00', to: '18:00' }])} className="self-start text-sm font-semibold underline">+ Agregar otra franja (ej. después del mediodía)</button>}
+                  {rs.length > 0 && rs.length < 4 && <button type="button" onClick={() => fijarDia(key, [...rs, { desde: '14:00', hasta: '18:00' }])} className="self-start text-sm font-semibold underline">+ Agregar otra franja (ej. después del mediodía)</button>}
                 </div>
               )
             })}

@@ -11,6 +11,7 @@ import { cn } from '@/libreria/clases'
 import { agregarDias, diaLargo, diaCorto, finHora, horaOf, hoyISO } from '@/libreria/fechas'
 import { errMensaje, useCargar } from '@/libreria/ganchos'
 import { isDuenio, useSesion } from '@/libreria/sesion'
+import { useMensaje } from '@/libreria/mensaje'
 
 const Estado: Record<string, { etiqueta: string; clases: string }> = {
   Pendiente: { etiqueta: 'Por confirmar', clases: 'bg-[#FFF1D6] text-[#7A4B00]' },
@@ -31,7 +32,7 @@ export default function Agenda() {
   const config = useCargar(async () => (duenio ? await api.personal.reservaConfig(localId).catch(() => null) : null), [localId, duenio])
   const servicios = useCargar(() => api.personal.listarServicios(localId), [localId])
   const [ocupado, fijarOcupado] = useState<string | null>(null)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
   const [moviendo, fijarMoviendo] = useState<string | null>(null)
   const [mv, fijarMv] = useState({ fecha: '', hora: '' })
   const [creando, fijarCreando] = useState(false)
@@ -115,7 +116,6 @@ export default function Agenda() {
           <Boton tamanio="md" onClick={() => { fijarCreando(!creando); fijarMensaje(null) }}>{creando ? 'Cerrar' : 'Nuevo turno'}</Boton>
         </div>
       </header>
-      {mensaje && <Aviso ok={mensaje.ok}>{mensaje.texto}</Aviso>}
       {duenio && config.datos && !config.datos.habilitado && (
         <p className="m-0 rounded-card bg-accent-soft p-3 text-[15px]">Tu agenda online está apagada: tus clientes todavía no pueden reservar solos. <Link to="/panel/agenda/configuracion" className="font-semibold underline">Prenderla</Link></p>
       )}

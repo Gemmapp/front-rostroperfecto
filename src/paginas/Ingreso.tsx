@@ -26,7 +26,7 @@ export default function IngresoPagina() {
       firmarIn(await obtenerOrigen().ingreso(correo.trim(), contrasenia))
       navegar('/panel', { replace: true })
     } catch (err) {
-      fijarError(err instanceof ApiError && err.estado === 429 ? 'Demasiados intentos. Esperá unos minutos y probá de nuevo.' : err instanceof ApiError && err.estado === 0 ? err.userMessage : 'Revisá la contraseña y probá de nuevo.')
+      fijarError(err instanceof ApiError && err.estado === 429 ? 'Demasiados intentos. Esperá unos minutos y probá de nuevo.' : err instanceof ApiError && err.estado === 0 ? err.usuarioMensaje : 'Revisá la contraseña y probá de nuevo.')
     } finally { fijarOcupado(false) }
   }
 

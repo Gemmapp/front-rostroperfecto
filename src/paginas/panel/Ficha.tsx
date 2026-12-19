@@ -10,13 +10,14 @@ import { ars, arsFirmado, dniFormato, largoFecha } from '@/libreria/formato'
 import { errMensaje, useCargar } from '@/libreria/ganchos'
 import { useSesion } from '@/libreria/sesion'
 import { urlPublica } from '@/libreria/enlaces'
+import { useMensaje } from '@/libreria/mensaje'
 
 function TarjetaEnlaceCaja({ clienteId, clienteNombre, waTelefono }: { clienteId: string; clienteNombre: string; waTelefono?: string }) {
   const { sesion } = useSesion()
   const origen = obtenerOrigen()
   const estado = useCargar(() => origen.obtenerTarjetaEnlace(sesion!, clienteId), [clienteId])
   const [reciente, fijarReciente] = useState<TarjetaEnlace | null>(null)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
   const activo = reciente?.activo ?? estado.datos?.activo
   const localNombre = useSesion().sesion!.marca.nombre
   const url = reciente?.ruta ? urlPublica(reciente.ruta) : null
@@ -40,7 +41,6 @@ function TarjetaEnlaceCaja({ clienteId, clienteNombre, waTelefono }: { clienteId
         {url && <input readOnly value={url} aria-label="Enlace personal" onFocus={(e) => e.currentTarget.select()} className="h-11 w-full rounded-[14px] border border-border bg-background px-3 text-sm" />}
         {url && <p className="text-[13px] text-muted-foreground">Este enlace se muestra una sola vez. Si lo perdés, generá uno nuevo.</p>}
         {url && !validoWaTelefono(waTelefono) && <p id="wa-aviso" className="text-[13px] text-muted-foreground">Para enviarlo por WhatsApp, cargá un teléfono válido en la ficha del cliente.</p>}
-        {mensaje && <Aviso ok={mensaje.ok} className="text-sm">{mensaje.texto}</Aviso>}
         <div className="flex flex-wrap gap-2">
           {url && <Boton tamanio="md" className="!w-auto" onClick={copiar}>Copiar enlace</Boton>}
           {url && (validoWaTelefono(waTelefono)

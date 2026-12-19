@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Aviso } from '@/componentes/interfaz/aviso'
 import { Boton } from '@/componentes/interfaz/boton'
 import { Avatar } from '@/componentes/interfaz/visualizacion'
 import { api } from '@/libreria/api/peticiones'
 import { marcaEstilo, tonoDesdeColor } from '@/libreria/marca'
 import { diaLargo, finHora } from '@/libreria/fechas'
 import { errMensaje, useCargar } from '@/libreria/ganchos'
+import { useMensaje } from '@/libreria/mensaje'
 
 const Texto: Record<string, string> = { Pendiente: 'Esperando confirmación del local', CONFIRMED: 'Confirmado', Cancelado: 'Cancelado', COMPLETED: 'Realizado', NOMostrar: 'No asististe' }
 
@@ -15,7 +15,7 @@ export default function Turno() {
   const { token = '' } = useParams()
   const datos = useCargar(() => api.reserva.turno(token), [token])
   const [ocupado, fijarOcupado] = useState(false)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
   if (datos.error) return <div className="grid min-h-dvh place-items-center bg-background p-6"><div className="max-w-[420px] text-center"><h1 className="display text-[30px]">No encontramos este turno</h1><p className="text-[15px] text-muted-foreground">Revisá que el enlace esté completo.</p></div></div>
   if (!datos.datos) return null
   const { turno: a, local: local } = datos.datos
@@ -39,7 +39,6 @@ export default function Turno() {
           <p className="m-0 text-[15px] font-semibold">{Texto[a.estado] ?? a.estado}</p>
           {local.direccion && <p className="m-0 text-[14px] text-muted-foreground">{local.direccion}</p>}
         </section>
-        {mensaje && <Aviso ok={mensaje.ok}>{mensaje.texto}</Aviso>}
         {abierto && <Boton variante="secondary" disabled={ocupado} onClick={cancelar}>{ocupado ? 'Cancelando…' : 'Cancelar turno'}</Boton>}
         {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="text-center text-sm font-semibold underline">Escribir al local por WhatsApp</a>}
       </main>

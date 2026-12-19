@@ -12,6 +12,7 @@ import { rolEtiqueta } from '@/libreria/genero'
 import { errMensaje, useCargar } from '@/libreria/ganchos'
 import { useGuia } from '@/libreria/guia'
 import { isDuenio, useSesion } from '@/libreria/sesion'
+import { useMensaje } from '@/libreria/mensaje'
 
 
 /** Solo dueños. El servidor igual valida el rol (403) y el límite de usuarios del plan (402). */
@@ -30,7 +31,7 @@ function EquipoInterno() {
   const [abierto, fijarAbierto] = useState(false)
   const [f, fijarF] = useState({ name: '', correo: '', contrasenia: '', rol: 'INTEGRANTE' as 'INTEGRANTE' })
   const [ocupado, fijarOcupado] = useState(false)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
   const [confirmar, fijarConfirmar] = useState<string | null>(null)
 
   async function agregar(e: React.FormEvent) {
@@ -65,7 +66,6 @@ function EquipoInterno() {
         <h1 className="display text-[42px] leading-none tracking-[-.04em]">Mi equipo</h1>
         {!abierto && <Boton tamanio="md" onClick={() => { fijarAbierto(true); fijarMensaje(null) }}>Agregar</Boton>}
       </header>
-      {mensaje && <Aviso ok={mensaje.ok}>{mensaje.texto}</Aviso>}
       {abierto && (
         <form onSubmit={agregar} className="flex flex-col gap-3 rounded-card border border-border bg-card p-[18px] lg:max-w-[560px]" aria-label="Agregar persona">
           <SeccionTitulo>Nueva persona</SeccionTitulo>

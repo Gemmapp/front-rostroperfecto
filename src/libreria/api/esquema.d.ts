@@ -1276,9 +1276,9 @@ export interface components {
     schemas: {
         HourRange: {
             /** @example 09:00 */
-            from?: string;
+            desde: string;
             /** @example 18:00 */
-            to?: string;
+            hasta: string;
         };
         BookingSettings: {
             habilitado: boolean;

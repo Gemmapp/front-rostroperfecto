@@ -11,6 +11,7 @@ import { ars } from '@/libreria/formato'
 import { errMensaje, useCargar } from '@/libreria/ganchos'
 import { useGuia } from '@/libreria/guia'
 import { isDuenio, useSesion } from '@/libreria/sesion'
+import { useMensaje } from '@/libreria/mensaje'
 
 /** Solo dueños: el empleado vuelve a Inicio con un aviso (el servidor igual responde 403). */
 export default function Reglas() {
@@ -26,7 +27,7 @@ function ReglasInterno() {
   const cargado = useCargar(() => origen.obtenerReglas(sesion!), [])
   const servicios = useCargar(async () => (await origen.listarServicios(sesion!)).filter((s) => s.activo), [])
   const [r, fijarR] = useState<Reglas | null>(null)
-  const [mensaje, fijarMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const fijarMensaje = useMensaje()
   const [ocupado, fijarOcupado] = useState(false)
   useEffect(() => { if (cargado.datos) fijarR(cargado.datos) }, [cargado.datos])
   const duenio = isDuenio(sesion)
@@ -45,7 +46,6 @@ function ReglasInterno() {
         <h1 className="display text-[42px] leading-none tracking-[-.04em]">Reglas</h1>
         
       </header>
-      {mensaje && <Aviso ok={mensaje.ok}>{mensaje.texto}</Aviso>}
       {cargado.error && <Aviso>{cargado.error}</Aviso>}
       {!duenio && <Aviso>Las reglas solo las cambian los dueños del local.</Aviso>}
       {r && (

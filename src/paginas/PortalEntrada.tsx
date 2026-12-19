@@ -37,7 +37,7 @@ export default function PortalEntrada() {
       else if (err.estado === 429) fijarError('Demasiados intentos. Esperá 15 minutos antes de volver a probar.')
       else if (err.estado === 401) fijarError('DNI o PIN incorrectos.')
       else if (err.estado === 409) fijarError('Ese DNI ya tiene un PIN. Ingresá con tu DNI y tu PIN.')
-      else fijarError(err.userMessage)
+      else fijarError(err.usuarioMensaje)
     } finally { fijarOcupado(false) }
   }
   const fijar = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => fijarF({ ...f, [k]: k === 'dni' ? dniDigitos(e.target.value) : e.target.value })

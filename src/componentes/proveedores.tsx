@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { SesionProveedor } from '@/libreria/sesion'
+import { ProveedorAvisos } from '@/componentes/interfaz/avisos'
 
 const TemaClave = 'fidelapp.theme'
 export const obtenerTema = (): 'light' | 'dark' => {
@@ -13,5 +14,5 @@ export function aplicarTema(t: 'light' | 'dark') {
 /** Tema claro por defecto; el oscuro es opt-in (no sigue al sistema). */
 export function Proveedores({ children }: { children: ReactNode }) {
   useEffect(() => { document.documentElement.dataset.theme = obtenerTema() }, [])
-  return <SesionProveedor>{children}</SesionProveedor>
+  return <SesionProveedor><ProveedorAvisos>{children}</ProveedorAvisos></SesionProveedor>
 }

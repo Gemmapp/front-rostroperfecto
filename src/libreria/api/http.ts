@@ -15,6 +15,13 @@ export interface ProblemaDetalles {
   [k: string]: unknown
 }
 
+const DiasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+/** Nombre legible de un campo que devuelve la API (por ejemplo "horarios.1" -> "Lunes"). */
+function nombreCampo(campo: string): string {
+  const dia = /^(?:horarios|hours)\.([0-6])$/.exec(campo)
+  return dia ? DiasSemana[Number(dia[1])] : campo
+}
+
 export class ApiError extends Error {
   readonly estado: number
   readonly problema: ProblemaDetalles
@@ -24,7 +31,7 @@ export class ApiError extends Error {
     this.problema = problema
   }
   /** Mensaje apto para mostrar al usuario (en espanol). */
-  get userMessage(): string {
+  get usuarioMensaje(): string {
     if (this.estado === 0) return 'No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.'
     if (this.estado === 401) return 'Los datos no son correctos o la sesión venció.'
     if (this.estado === 403) return 'No tenés permiso para hacer esto.'
@@ -32,7 +39,10 @@ export class ApiError extends Error {
     if (this.estado === 429) return 'Demasiados intentos. Esperá unos minutos antes de volver a probar.'
     if (this.estado === 501) return this.problema.detail ?? 'Todavía no está disponible.'
     if (this.estado >= 500) return 'Algo falló de nuestro lado. Probá de nuevo en un momento.'
-    return this.problema.detail ?? this.problema.title ?? 'No se pudo completar la operación.'
+    const detalle = this.problema.detail ?? this.problema.title ?? 'No se pudo completar la operación.'
+    // Errores de validacion: dice cual campo esta mal (por ejemplo "Lunes: franjas inválidas").
+    const campos = (this.problema.errores ?? []).map((e) => `${nombreCampo(e.campo)}: ${e.mensaje}`)
+    return campos.length ? `${detalle} ${campos.join(' · ')}` : detalle
   }
 }
 
